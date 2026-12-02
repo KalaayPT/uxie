@@ -186,24 +186,6 @@ The `unpacked/` subdirectories only exist if you've opened the corresponding edi
 - `eventFiles/` - Created when opening Event Editor
 - `dynamicHeaders/` - Created when opening Header Editor
 
-Use `DspreProject::has_unpacked_scripts()`, `has_unpacked_text_archives()`, etc. to check availability.
-
-#### API Usage
-
-```rust
-let dspre = DspreProject::open("path/to/rom_DSPRE_contents")?;
-
-// Get paths
-let script_path = dspre.script_file_path(100);      // unpacked/scripts/0100
-let text_path = dspre.text_archive_path(50);        // unpacked/textArchives/0050
-let event_path = dspre.event_file_path(25);         // unpacked/eventFiles/0025
-
-// Load files directly
-let script_bytes = dspre.load_script_file(100)?;
-let text_bytes = dspre.load_text_archive(50)?;
-let event = dspre.load_event_file(25)?;
-```
-
 ### Decompilation Projects (pokeplatinum/pokeheartgold)
 
 #### Project Structure

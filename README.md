@@ -12,7 +12,6 @@ ROM data from DSPRE projects and decompilation sources.
 - [Features](#features)
 - [Install](#install)
 - [Build from Source](#build-from-source)
-- [CLI Usage](#cli-usage)
 - [Library Usage](#library-usage)
 - [Contributing](#contributing)
 - [Supported Games](#supported-games)
@@ -47,16 +46,6 @@ The name comes from [Uxie](https://bulbapedia.bulbagarden.net/wiki/Uxie_(Pok%C3%
 
 ## Install
 
-### CLI
-
-- Windows: download the latest release zip from GitHub Releases. It ships `uxie.exe` together with `nitroarc_ffi.dll` and the upstream license files.
-- Nix (Linux): 
-```bash 
-nix profile add github:KalaayPT/uxie#uxie
-```
-
-### Library
-
 ```shell
 cargo add uxie
 ```
@@ -68,48 +57,15 @@ Or add to `Cargo.toml`:
 uxie = "0.9.7"
 ```
 
-If your own crate links `uxie` into an executable that you distribute, ship the corresponding `nitroarc_ffi` shared library next to that executable.
-
 For full API documentation, visit [docs.rs/uxie](https://docs.rs/uxie).
 
 ## Build from Source
 
-This repository keeps `nitroarc` as a git submodule at the project root in `nitroarc/`.
-
-Clone recursively, then build:
-
 ```shell
-git clone --recursive https://github.com/KalaayPT/uxie.git
+git clone https://github.com/KalaayPT/uxie.git
 cd uxie
 cargo build
 ```
-
-If you already cloned without submodules, run `git submodule update --init --recursive`.
-
-`uxie` uses the `nitroarc_ffi` shared library for NARC support, so you will need a working Rust toolchain plus a C compiler available on your system.
-
-If the submodule is missing, builds will fail because the NARC implementation now comes from `nitroarc` rather than the previous in-house parser.
-
-## CLI Usage
-
-All commands support `--json` for structured output and `-p/--project` to specify the project path.
-
-| Command | Description | Example |
-|---------|-------------|---------|
-| `header` | Read ROM header info | `uxie header` |
-| `map <id>` | Read map header data | `uxie map 0` |
-| `event <id>` | Load event data for a map | `uxie event 3` |
-| `encounter <id>` | Load encounter data | `uxie encounter 100 --json` |
-| `symbols <file>` | Parse C headers or symbol files | `uxie symbols constants.h` |
-| `personal <id>` | Query Pokemon base stats | `uxie personal 25` |
-| `move <id>` | Query move data | `uxie move 85` |
-| `item <id>` | Query item data | `uxie item 1` |
-| `trainer <id>` | Query trainer data | `uxie trainer 1` |
-| `evolution <id>` | Query evolution data | `uxie evolution 133` |
-| `learnset <id>` | Query level-up moves | `uxie learnset 25` |
-| `egg-moves [species]` | Query egg moves | `uxie egg-moves 25` |
-
-Use `-d/--decomp` to specify a decompilation project path for symbol resolution.
 
 ## Library Usage
 
@@ -184,8 +140,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for development workflow, testing setup
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](./LICENSE) for details.
-
-Note: the repository currently includes `nitroarc` as a git submodule, and it is licensed separately under the GNU LGPL-3.0-or-later. If you redistribute builds that include it, make sure you also comply with that dependency's license terms. The supported distribution model is to ship `nitroarc_ffi` as a separate shared library alongside any executable that depends on it.
 
 --- 
 

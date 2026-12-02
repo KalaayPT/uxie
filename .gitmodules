@@ -1,4 +1,0 @@
-[submodule "nitroarc"]
-	path = nitroarc
-	url = https://codeberg.org/Kalaay/nitroarc.git
-	branch = ffi

@@ -1,6 +1,5 @@
 use crate::c_parser::constant_cache::SymbolSnapshot;
-use crate::game::{GameFamily, GameLanguage};
-use crate::trainer_data::TrainerData;
+use crate::game::GameLanguage;
 use bitcode::{Decode, Encode};
 use dashmap::DashMap;
 use deunicode::deunicode;
@@ -1615,105 +1614,6 @@ impl SymbolTable {
         }
 
         Ok(count)
-    }
-
-    /// Load best-effort DSPRE trainer constants from the trainer-name archive,
-    /// trainer-class archive, and parsed trainer metadata.
-    ///
-    /// This is intentionally heuristic: DSPRE trainer metadata does not encode
-    /// every identity distinction that decomp trainer constants carry, such as
-    /// Platinum's location-based rival/grunt names or HGSS's specialized class
-    /// stems like `BIRD_KEEPER_GS`. Use this for canonicalization testing and
-    /// investigation, not as a claim of full decomp-equivalent identity.
-    pub fn load_dspre_trainer_archive_constants(
-        &mut self,
-        trainer_names_path: impl AsRef<Path>,
-        trainer_classes_path: impl AsRef<Path>,
-        trainers: &[TrainerData],
-        family: GameFamily,
-        language: GameLanguage,
-    ) -> std::io::Result<usize> {
-        let trainer_names_path = trainer_names_path.as_ref();
-        let trainer_classes_path = trainer_classes_path.as_ref();
-        self.record_loaded_file(trainer_names_path);
-        self.record_loaded_file(trainer_classes_path);
-
-        let names = Self::parse_json_text_archive(trainer_names_path, language)?;
-        let classes = Self::parse_json_text_archive(trainer_classes_path, language)?;
-
-        if names.len() != trainers.len() {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                format!(
-                    "trainer-name archive has {} rows but {} trainers were loaded",
-                    names.len(),
-                    trainers.len()
-                ),
-            ));
-        }
-
-        let trainer_class_names: Vec<String> =
-            classes.into_iter().map(|n| n.unwrap_or_default()).collect();
-
-        let mut hgss_occurrences = HashMap::new();
-        for (index, (name, trainer)) in names.iter().zip(trainers).enumerate() {
-            let Some(name_display) = name else { continue };
-            let canonical_name = canonicalize_constant_name(name_display);
-
-            let symbol = if index == 0 || canonical_name.is_empty() || name_display == "-" {
-                "TRAINER_NONE".to_string()
-            } else if family == GameFamily::Platinum
-                && matches!(name_display.as_str(), "Mickey" | "Angelica" | "Tara & Tim")
-                && !trainer.party.is_empty()
-                && trainer
-                    .party
-                    .iter()
-                    .all(|p| p.species_id() == 19 && p.level == 5)
-            {
-                format!("TRAINER_DUMMY_{index:03}")
-            } else {
-                let class_index = trainer.properties.trainer_class as usize;
-                let class_display = trainer_class_names.get(class_index).ok_or_else(|| {
-                    std::io::Error::new(
-                        std::io::ErrorKind::InvalidData,
-                        format!("trainer {index} references out-of-range class {class_index}"),
-                    )
-                })?;
-
-                let class_display = class_display
-                    .strip_prefix("[PK][MN] ")
-                    .unwrap_or(class_display)
-                    .trim();
-                let class_stem = match family {
-                    GameFamily::DP | GameFamily::Platinum => {
-                        canonicalize_constant_name(class_display.trim_end_matches(['♂', '♀']))
-                    }
-                    GameFamily::HGSS if class_display == "Trainer" => "PKMN_TRAINER".to_string(),
-                    GameFamily::HGSS => canonicalize_constant_name(class_display),
-                };
-
-                let mut symbol = format!("TRAINER_{class_stem}_{canonical_name}");
-                if family == GameFamily::HGSS
-                    && matches!(class_display, "Leader" | "Elite Four" | "Trainer")
-                {
-                    symbol.push('_');
-                    symbol.push_str(&canonical_name);
-                }
-                if family == GameFamily::HGSS {
-                    let occurrence = hgss_occurrences.entry(symbol.clone()).or_insert(0usize);
-                    *occurrence += 1;
-                    if *occurrence > 1 {
-                        symbol.push('_');
-                        symbol.push_str(&occurrence.to_string());
-                    }
-                }
-                symbol
-            };
-
-            self.insert_indexed_symbol(&symbol, index, trainer_names_path);
-        }
-
-        Ok(names.len())
     }
 
     fn load_text_bank_messages(
